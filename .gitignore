@@ -1,0 +1,26 @@
+# Model files
+model/
+*.safetensors
+*.bin
+
+# Job outputs
+*.out
+*.err
+559*.sh
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# IDE
+.vscode/
+.idea/
+
+# Data
+data/
+
+# OS
+.DS_Store

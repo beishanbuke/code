@@ -6,6 +6,8 @@ from omegaconf import DictConfig
 import torch
 import re
 
+from pipelinerl.ascend_utils import device_count
+
 logger = logging.getLogger(__name__)
 
 
@@ -90,7 +92,7 @@ class WorldMap:
         tp = llm_kwargs.get("tensor-parallel-size", 1)
         pp = llm_kwargs.get("pipeline-parallel-size", 1)
         self.gpus_per_llm = tp * pp
-        self.node_size = 8 if self.world_size > 1 else torch.cuda.device_count()
+        self.node_size = 8 if self.world_size > 1 else device_count()
 
         place_inference_jobs = not cfg.debug.mode or cfg.debug.place_inference_workers
         if place_inference_jobs:

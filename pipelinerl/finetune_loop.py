@@ -24,7 +24,19 @@ from torch.distributed.fsdp import FullStateDictConfig, StateDictType
 from torch.distributed.fsdp import FullyShardedDataParallel as FSDP
 from torch.distributed.fsdp.api import MixedPrecision
 from transformers import PreTrainedTokenizerFast, get_scheduler, set_seed
-from ring_flash_attn import substitute_hf_flash_attn, update_ring_flash_attn_params
+
+# 华为昇腾适配
+try:
+    from ring_flash_attn import substitute_hf_flash_attn, update_ring_flash_attn_params
+except ImportError:
+    # 昇腾环境可能没有 ring_flash_attn
+    substitute_hf_flash_attn = None
+    update_ring_flash_attn_params = None
+
+from pipelinerl.ascend_utils import (
+    IS_ASCEND, device_count, empty_cache, synchronize, 
+    init_process_group_backend
+)
 
 from pipelinerl.finetune.value_model import AutoModelForCausalLMWithValueHead
 import pipelinerl.torch_utils
@@ -627,7 +639,7 @@ def rl_finetuning_worker(
             tokens_processed.append(get_batch_token_count(batch))
 
         if args.cuda_empty_cache:
-            torch.cuda.empty_cache()
+            empty_cache()
 
         dist.all_gather(all_samples, local_samples)
         total_samples_overcounted = sum(int(tensor.item()) for tensor in all_samples)
@@ -720,7 +732,7 @@ def rl_finetuning_worker(
         try:
             # Synchronize workers before optimizer step
             logger.info("Waiting for all workers to synchronize...")
-            torch.cuda.synchronize()  # Ensure CUDA operations are complete
+            synchronize()  # Ensure device operations are complete
             get_accelerator().wait_for_everyone()
             logger.info("All workers synchronized successfully")
         except Exception as e:
@@ -852,7 +864,7 @@ def rl_finetuning_worker(
                 dt = log_time(dt, time_stats, "finetune/interim_save")
 
                 if args.cuda_empty_cache:
-                    torch.cuda.empty_cache()
+                    empty_cache()
                 upload_source = intermediate_dir
 
             if get_accelerator().is_main_process:
@@ -914,7 +926,7 @@ def rl_finetuning_worker(
         with open(output_dir / "rl_summary.json", "w") as wf:
             json.dump(rl_metrics, wf, indent=4, sort_keys=True)
 
-    torch.cuda.empty_cache()
+    empty_cache()
 
 
 def calculate_train_steps(args, interrupt_train_steps):

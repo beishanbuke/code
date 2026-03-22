@@ -83,23 +83,29 @@ def init_wandb(
     return run
 
 
-def generate_cuda_device_strings(total_gpus: int, gpus_per_model: int) -> List[str]:
+def generate_device_strings(total_gpus: int, gpus_per_model: int) -> List[str]:
     """
-    Generate a list of CUDA device strings for assigning GPUs to models.
+    Generate a list of device strings for assigning GPUs/NPUs to models.
 
     Args:
-    - total_gpus (int): The total number of GPUs available.
-    - gpus_per_model (int): The number of GPUs required per model.
+    - total_gpus (int): The total number of GPUs/NPUs available.
+    - gpus_per_model (int): The number of GPUs/NPUs required per model.
 
     Returns:
-    - List[str]: A list of strings, each representing the CUDA devices for a model.
+    - List[str]: A list of strings, each representing the devices for a model.
     """
-    cuda_device_strings = []
+    device_strings = []
     for start_gpu in range(0, total_gpus, gpus_per_model):
         end_gpu = start_gpu + gpus_per_model
-        cuda_devices = ",".join(str(i) for i in range(start_gpu, end_gpu))
-        cuda_device_strings.append(cuda_devices)
-    return cuda_device_strings
+        devices = ",".join(str(i) for i in range(start_gpu, end_gpu))
+        device_strings.append(devices)
+    return device_strings
+
+
+# 保持向后兼容
+def generate_cuda_device_strings(total_gpus: int, gpus_per_model: int) -> List[str]:
+    """Deprecated: Use generate_device_strings instead"""
+    return generate_device_strings(total_gpus, gpus_per_model)
 
 
 def setup_logging(logging_dir: Path, stage: str):

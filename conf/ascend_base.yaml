@@ -1,0 +1,116 @@
+# 华为昇腾 NPU 基础配置文件
+defaults:
+  - finetune: grpo 
+  - rewards: pure_success
+  - streams: files
+  - _self_
+
+seed: 42
+
+finetune:
+  seed: ${..seed}
+  # 昇腾环境不使用 flash attention
+  use_flash_attention: false
+  attn_implementation: eager
+
+actor:
+  log_each_n_secs: 0
+  llm_max_rollouts: 64
+  rollout_workers: 1
+  discount_factor: 1
+  problem_queue_size: 64
+  result_queue_size: 64
+  throughput_window_size: 50
+  shared_memory_entry_size: 10000000
+
+environment: null
+
+preprocess:
+  input: actor
+  output: training_data
+  n_workers: 8
+  chunk_n_groups: 2
+  raw_queue_size: 8
+  input_queue_size: 32
+  output_queue_size: 32
+  dataset_buffer_size: 0
+  ring_buffer_size: 128
+  max_ready_samples_per_lead: 64
+  pop_old_data: ${..pop_old_data} 
+  shared_memory_entry_size: 100000000
+  log_every_n_samples: 128
+
+llm:
+  parameters:
+    max_tokens: 16384 
+    temperature: 0.8 
+
+test_llm:
+  parameters: 
+    max_tokens: 16000
+    temperature: 0.8 
+    top_p: 0.95
+    top_k: 50
+
+# 昇腾环境不使用 vLLM，使用 transformers 替代
+# vllm_config 在此配置中不使用
+use_vllm: false
+
+world:
+  replicas: 1
+  actor_fraction: 4
+  preprocessor_fraction: 0
+  finetune_fraction: 4
+  env_replicas: 2
+  actor_group_port: 9000
+  environment_start_port: 7777
+
+jobs: []
+
+eval_every_n_versions: 12800
+
+# 默认使用 Qwen 模型
+model_path: Qwen/Qwen2.5-7B-Instruct
+
+# 使用 DeepSpeed
+accelerate_config: null
+use_deepspeed: true
+deepspeed_config: deepspeed_stage3_bf16
+use_fsdp: false
+fsdp:
+  param_dtype: fp32
+  reduce_dtype: fp32
+  buffer_dtype: fp32
+
+output_dir: ???
+force_restart: false
+pop_old_data: true
+max_lag: null
+attempts: ${finetune.attempts}
+train_subset: null
+
+debug:
+  mode: ""
+  streams_from: null
+  place_inference_workers: true
+  use_existing_llms: false
+
+me:
+  job_idx: null
+
+hydra:
+  run:
+    dir: ${output_dir}
+
+wandb:
+  use_wandb: true
+  wandb_id: null
+  wandb_name: null
+  wandb_entity_name: null
+  wandb_project_name: pipeline-rl-ascend
+  wandb_resume: always
+  wandb_use_basename: True
+  wandb_workspace_root: null
+  wandb_group: null
+  wandb_dir: null
+  tags: ["ascend", "npu"]

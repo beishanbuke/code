@@ -15,6 +15,9 @@ from pipelinerl.state import TrainerState
 from pipelinerl.streams import SingleStreamSpec, connect_to_redis, read_stream, set_streams_backend, write_to_streams
 from pipelinerl.utils import terminate_with_children
 from pipelinerl.world import Job, WorldMap
+from pipelinerl.ascend_utils import (
+    IS_ASCEND, get_visible_devices_env_name, init_process_group_backend
+)
 
 logger = logging.getLogger(__name__)
 
@@ -107,7 +110,7 @@ def run_ref_llm(cfg: DictConfig, preprocessor_llm_idx: int, local_idx: int, gpus
     with open(log_file_path, "a") as log_file, open(err_file_path, "a") as err_file:
         yield _popen(
             cmd,
-            env={**os.environ, "CUDA_VISIBLE_DEVICES": gpu_str},
+            env={**os.environ, get_visible_devices_env_name(): gpu_str},
             stdout=log_file,
             stderr=err_file,
         )
@@ -168,7 +171,7 @@ def run_actor_llm(
     with open(log_file_path, "a") as log_file, open(err_file_path, "a") as err_file:
         yield _popen(
             cmd,
-            env={**os.environ, "CUDA_VISIBLE_DEVICES": gpu_str},
+            env={**os.environ, get_visible_devices_env_name(): gpu_str},
             stdout=log_file,
             stderr=err_file,
         )
